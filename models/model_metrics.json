@@ -1,0 +1,115 @@
+{
+  "dataset_splits": {
+    "train_rows": 215257,
+    "val_rows": 46127,
+    "test_rows": 46127,
+    "train_default_rate_pct": 8.073,
+    "scale_pos_weight_full": 11.387
+  },
+  "selected_model": {
+    "name": "xgb_depth5_spw_sqrt",
+    "max_depth": 5,
+    "learning_rate": 0.04,
+    "min_child_weight": 25,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_alpha": 1.5,
+    "reg_lambda": 6.0,
+    "scale_pos_weight": 3.375,
+    "best_iteration": 689,
+    "monotone_constraints_applied": true
+  },
+  "validation_trials": [
+    {
+      "name": "xgb_depth4_spw_balanced",
+      "best_iteration": 699,
+      "scale_pos_weight": 11.387,
+      "val_roc_auc": 0.7312,
+      "val_pr_auc": 0.2106,
+      "val_f1_at_050": 0.2509,
+      "val_recall_at_050": 0.6498,
+      "val_precision_at_050": 0.1555
+    },
+    {
+      "name": "xgb_depth5_spw_balanced",
+      "best_iteration": 580,
+      "scale_pos_weight": 11.387,
+      "val_roc_auc": 0.7304,
+      "val_pr_auc": 0.2098,
+      "val_f1_at_050": 0.25,
+      "val_recall_at_050": 0.6383,
+      "val_precision_at_050": 0.1555
+    },
+    {
+      "name": "xgb_depth6_spw_balanced",
+      "best_iteration": 689,
+      "scale_pos_weight": 11.387,
+      "val_roc_auc": 0.73,
+      "val_pr_auc": 0.2095,
+      "val_f1_at_050": 0.252,
+      "val_recall_at_050": 0.6316,
+      "val_precision_at_050": 0.1574
+    },
+    {
+      "name": "xgb_depth5_spw_sqrt",
+      "best_iteration": 689,
+      "scale_pos_weight": 3.375,
+      "val_roc_auc": 0.7318,
+      "val_pr_auc": 0.2115,
+      "val_f1_at_050": 0.212,
+      "val_recall_at_050": 0.1633,
+      "val_precision_at_050": 0.3022
+    }
+  ],
+  "test_metrics_default_050": {
+    "threshold": 0.5,
+    "roc_auc": 0.7335,
+    "pr_auc": 0.2109,
+    "accuracy": 0.902,
+    "precision": 0.3041,
+    "recall": 0.166,
+    "f1_score": 0.2147,
+    "confusion_matrix": {
+      "matrix": [
+        [
+          40989,
+          1414
+        ],
+        [
+          3106,
+          618
+        ]
+      ],
+      "tn": 40989,
+      "fp": 1414,
+      "fn": 3106,
+      "tp": 618
+    }
+  },
+  "test_metrics_optimal_f1": {
+    "threshold": 0.36,
+    "roc_auc": 0.7335,
+    "pr_auc": 0.2109,
+    "accuracy": 0.8438,
+    "precision": 0.2228,
+    "recall": 0.3757,
+    "f1_score": 0.2797,
+    "confusion_matrix": {
+      "matrix": [
+        [
+          37522,
+          4881
+        ],
+        [
+          2325,
+          1399
+        ]
+      ],
+      "tn": 37522,
+      "fp": 4881,
+      "fn": 2325,
+      "tp": 1399
+    }
+  },
+  "training_seconds": 28.43
+}

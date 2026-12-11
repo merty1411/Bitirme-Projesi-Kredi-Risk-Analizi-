@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/raw/*.csv
+data/raw/*.zip
+data/processed/*.parquet
+!data/processed/dice_reference.parquet
+data/processed/*.csv
+database/*.db
+.pytest_cache/
+.DS_Store
+

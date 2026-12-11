@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.pytest_cache/
+.env
+data/raw/
+data/processed/train_features.parquet
+data/processed/test_features.parquet
+database/*.db
+.DS_Store
+
