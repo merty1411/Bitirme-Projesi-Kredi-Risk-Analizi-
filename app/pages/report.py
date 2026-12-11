@@ -105,9 +105,8 @@ def render_report_page(user: dict, db_path: str) -> None:
         f"({format_try(bank_res['estimated_monthly_capacity'])}/ay) esas alınarak süzülmüştür. "
         f"Ön değerlendirmedir; kesin kredi onayı yalnızca ilgili bankaya aittir (Katalog: {bank_res['catalog_last_updated']})."
     )
-    suitable_offers = bank_res["offers"][:3]
-    if suitable_offers:
-        for off in suitable_offers:
+    def _render_report_offer_cards(offer_list: list[dict[str, Any]]) -> None:
+        for off in offer_list:
             logo_svg = get_bank_logo_svg(off["offer_id"], off["bank_name"])
             badge_cls = "kp-pill-real" if off["suitability_rank"] == 0 else "kp-pill-demo"
             with st.container(border=True):
@@ -128,14 +127,24 @@ def render_report_page(user: dict, db_path: str) -> None:
                     st.metric("Toplam Ödeme", format_try(off["total_repayment"]))
                 with oc5:
                     st.link_button("Banka Sayfasına Git", url=off["official_url"], type="primary", use_container_width=True)
+
+    suitable_offers = bank_res["offers"][:3]
+    if suitable_offers:
+        _render_report_offer_cards(suitable_offers)
     else:
         safe_amt = bank_res.get("recommended_safe_amount", 0)
         if safe_amt >= 5000:
             st.warning(
                 f"Talep edilen **{format_try(inp.get('credit_amount', 0))}** tutarı mevcut risk profilinizi ve aylık ödeme kapasitenizi aşıyor. "
-                f"Raporunuza göre daha sürdürülebilir örnek tutar: **{format_try(safe_amt)}**."
+                f"Raporunuza göre daha sürdürülebilir örnek tutar (**{format_try(safe_amt)}**) için uygun teklifler aşağıdadır:"
             )
-            if st.button(f"{format_try(safe_amt)} İçin Uygun Banka Tekliflerini Gör", key="rep_safe_amt_btn", type="primary"):
+            safe_res = _bank_offers_mod.match_bank_offers(
+                user_input={**inp, "credit_amount": safe_amt},
+                prediction=prediction_view,
+                only_suitable=True,
+            )
+            _render_report_offer_cards(safe_res["offers"][:3])
+            if st.button(f"{format_try(safe_amt)} İçin Tüm Banka Tekliflerini Karşılaştır", key="rep_safe_amt_btn", type="primary"):
                 st.session_state["override_bank_amount"] = safe_amt
                 st.session_state["current_page"] = "bank_offers"
                 st.rerun()

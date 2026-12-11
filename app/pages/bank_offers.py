@@ -26,9 +26,13 @@ def render_bank_offers_page(user: dict | None, db_path: str) -> None:
     elif saved_profile:
         base_input = {k: v for k, v in saved_profile.items() if not k.startswith("_")}
 
+    override_amt = st.session_state.pop("override_bank_amount", None)
+    if override_amt is not None:
+        st.session_state["bank_req_amount"] = int(min(max(float(override_amt), 5000), 500000))
+
     default_amount = int(
-        st.session_state.pop(
-            "override_bank_amount",
+        st.session_state.get(
+            "bank_req_amount",
             min(max(float(base_input.get("credit_amount", 100000)), 5000), 500000),
         )
     )
@@ -47,14 +51,23 @@ def render_bank_offers_page(user: dict | None, db_path: str) -> None:
     else:
         st.info(
             "Henüz oluşturulmuş bir kredi risk raporunuz yok; aşağıdaki teklifler yalnızca girdiğiniz "
-            "**kredi tutarı, vade ve aylık gelir** bilgisine göre hesaplanmaktadır. "
+            "**kredi tutarı, vade, gelir ve mevcut borç** bilgisine göre hesaplanmaktadır. "
             "Risk skorunuza özel eşleştirme için giriş yapıp analiz başlatabilirsiniz."
         )
 
     with st.container(border=True):
         f1, f2, f3, f4, f5 = st.columns([1.2, 0.9, 1.1, 1.1, 1.1])
         with f1:
-            req_amount = float(st.number_input("Kredi Tutarı (₺)", min_value=5000, max_value=500000, step=5000, value=default_amount))
+            req_amount = float(
+                st.number_input(
+                    "Kredi Tutarı (₺)",
+                    min_value=5000,
+                    max_value=500000,
+                    step=5000,
+                    value=default_amount,
+                    key="bank_req_amount",
+                )
+            )
         with f2:
             req_term = int(st.selectbox("Vade (Ay)", [3, 6, 9, 12, 18, 24, 36], index=[3, 6, 9, 12, 18, 24, 36].index(default_term)))
         with f3:
@@ -69,22 +82,42 @@ def render_bank_offers_page(user: dict | None, db_path: str) -> None:
             }
             sort_lbl = st.selectbox("Sıralama", list(sort_map.keys()))
 
-        filter_label = (
-            "Yalnızca raporuma ve ödeme kapasiteme uygun teklifleri göster"
-            if active_analysis
-            else "Yalnızca girdiğim gelire / ödeme kapasiteme uygun teklifleri göster"
-        )
-        only_suitable = st.checkbox(
-            filter_label,
-            value=bool(active_analysis),
-        )
+        d1, d2, d3 = st.columns([1.1, 1.1, 2.2])
+        with d1:
+            existing_debt = float(
+                st.number_input(
+                    "Mevcut Aktif Kredi Borcu (₺)",
+                    min_value=0,
+                    max_value=10000000,
+                    step=5000,
+                    value=default_debt,
+                )
+            )
+        with d2:
+            cc_balance = float(
+                st.number_input(
+                    "Güncel Kredi Kartı Borcu (₺)",
+                    min_value=0,
+                    max_value=5000000,
+                    step=1000,
+                    value=default_cc,
+                )
+            )
+        with d3:
+            st.markdown("<div style='height:1.65rem;'></div>", unsafe_allow_html=True)
+            filter_label = (
+                "Yalnızca raporuma ve ödeme kapasiteme tam uygun teklifleri göster"
+                if active_analysis
+                else "Yalnızca girdiğim gelire / ödeme kapasiteme uygun teklifleri göster"
+            )
+            only_suitable = st.checkbox(filter_label, value=False)
 
         query_input = {
             "credit_amount": req_amount,
             "credit_term_months": req_term,
             "monthly_income": monthly_inc,
-            "existing_debt_total": default_debt,
-            "credit_card_balance": default_cc,
+            "existing_debt_total": existing_debt,
+            "credit_card_balance": cc_balance,
         }
         pred_summary = None
         if active_analysis:
@@ -107,7 +140,11 @@ def render_bank_offers_page(user: dict | None, db_path: str) -> None:
     m1, m2, m3 = st.columns(3)
     m1.info(f"**Veri Kaynağı:** {result['api_status']['mode_label']}")
     m2.info(f"**Katalog Güncellenme Tarihi:** {result['catalog_last_updated']}")
-    m3.info(f"**Tahmini Aylık Ödeme Kapasiteniz:** {format_try(result['estimated_monthly_capacity'])} / ay")
+    m3.info(
+        f"**Tahmini Aylık Ödeme Kapasiteniz:** {format_try(result['estimated_monthly_capacity'])} / ay  \n"
+        f"Gelir %50 Tavanı: {format_try(result['gross_income_ceiling'])} − "
+        f"Mevcut Borç Servisi: {format_try(result['estimated_existing_monthly_service'])}"
+    )
 
     if result["term_adjusted_by_bddk"]:
         st.warning(
@@ -125,13 +162,17 @@ def render_bank_offers_page(user: dict | None, db_path: str) -> None:
     if not offers:
         safe_amt = result.get("recommended_safe_amount", 0)
         st.warning(
-            "Seçtiğiniz tutar ve rapor profilinize uygun teklif bulunamadı. "
+            f"Seçtiğiniz {format_try(req_amount)} tutarı mevcut gelir ve borç kapasitenize göre taksit sınırını aşıyor. "
             + (
-                f"Ödeme kapasitenize uygun örnek tutar: **{format_try(safe_amt)}**."
+                f"Raporunuza ve ödeme kapasitenize uygun örnek tutar: **{format_try(safe_amt)}**."
                 if safe_amt >= 5000
-                else "Yukarıdaki filtreyi kaldırarak tüm ürünleri inceleyebilir veya tutarı düşürebilirsiniz."
+                else "Yukarıdaki sıkı filtre kutusunu kaldırarak tüm banka tekliflerini karşılaştırabilir veya tutarı/borç bilgisini güncelleyebilirsiniz."
             )
         )
+        if safe_amt >= 5000:
+            if st.button(f"Tutarı {format_try(safe_amt)} Olarak Uygula ve Teklifleri Göster", key="apply_safe_bank_amt_btn", type="primary"):
+                st.session_state["override_bank_amount"] = safe_amt
+                st.rerun()
         return
 
     for offer in offers:

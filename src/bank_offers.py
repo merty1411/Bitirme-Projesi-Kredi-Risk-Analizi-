@@ -148,9 +148,10 @@ def match_bank_offers(
     existing_debt = max(float(user_input.get("existing_debt_total", 0.0)), 0.0)
     cc_balance = max(float(user_input.get("credit_card_balance", 0.0)), 0.0)
 
-    # Mevcut borçlardan kaynaklı tahmini aylık servis yükü + %50 gelir tavanı ile ödeme kapasitesi
-    estimated_existing_monthly_service = (existing_debt / 18.0) + (cc_balance * 0.20)
-    estimated_monthly_capacity = max(monthly_income * 0.50 - estimated_existing_monthly_service, 0.0)
+    # Mevcut borçlardan kaynaklı tahmini aylık servis yükü (36 ay ort. vade + %20 kart asgarisi) + %50 gelir tavanı
+    gross_income_ceiling = monthly_income * 0.50
+    estimated_existing_monthly_service = (existing_debt / 36.0) + (cc_balance * 0.20)
+    estimated_monthly_capacity = max(gross_income_ceiling - estimated_existing_monthly_service, 0.0)
 
     bddk_max_term = get_bddk_max_term_months(requested_amount, catalog)
     effective_term = min(requested_term, bddk_max_term)
@@ -318,6 +319,7 @@ def match_bank_offers(
         "bddk_max_term": bddk_max_term,
         "term_adjusted_by_bddk": term_adjusted_by_bddk,
         "estimated_monthly_capacity": round(estimated_monthly_capacity, 2),
+        "gross_income_ceiling": round(gross_income_ceiling, 2),
         "safe_monthly_budget": round(safe_monthly_budget, 2),
         "recommended_safe_amount": recommended_safe_amount,
         "estimated_existing_monthly_service": round(estimated_existing_monthly_service, 2),
