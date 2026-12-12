@@ -1,3 +1,5 @@
+#canlı proje linki: https://kredipusula.streamlit.app/
+
 # KrediPusula — Açıklanabilir Yapay Zekâ Destekli Kredi Risk Analiz Platformu
 
 KrediPusula; **Home Credit Default Risk** çoklu tabloları üzerinde eğitilen **XGBoost** kredi risk tahmin modeli, **SHAP** (küresel ve bireysel açıklanabilirlik), **DiCE** (kısıtlı karşı olgusal senaryolar) ve **Türkiye bankaları ihtiyaç kredisi karşılaştırma modülü**nü tek bir web uygulamasında birleştiren uçtan uca bir finansal teknoloji platformudur.
